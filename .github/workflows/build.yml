@@ -1,0 +1,56 @@
+name: Build Magisk Liquid Glass
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Get my design files
+        uses: actions/checkout@v4
+        with:
+          path: kit
+
+      - name: Download official Magisk v31.1 source (with all libraries)
+        run: |
+          git clone --depth 1 --branch v31.1 --recurse-submodules --shallow-submodules \
+            https://github.com/topjohnwu/Magisk.git magisk
+
+      - name: Add Liquid Glass design on top
+        run: |
+          OVERLAY=$(find kit -type d -name overlay -not -path '*/.git/*' | head -n 1)
+          if [ -z "$OVERLAY" ]; then echo "overlay folder not found"; exit 1; fi
+          echo "Using $OVERLAY"
+          cp -rv "$OVERLAY"/. magisk/
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Install Magisk NDK
+        working-directory: magisk
+        run: ./build.py ndk
+
+      - name: Build native parts
+        working-directory: magisk
+        run: ./build.py -vr native
+
+      - name: Build app
+        working-directory: magisk
+        run: ./build.py -vr app
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Magisk-LiquidGlass
+          path: magisk/out
