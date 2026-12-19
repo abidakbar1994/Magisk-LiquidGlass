@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Custom logo, inset so it fits inside the splash screen / adaptive icon circle -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/custom_logo"
+    android:inset="18%" />
